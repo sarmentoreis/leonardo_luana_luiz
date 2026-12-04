@@ -73,7 +73,7 @@ def criar_tool_buscar_predicao(token: str) -> FunctionTool:
 
     return buscar_predicao
 
-def configurar_agent(tool_use_behavior:str, tool_choice: str, tools: list[Tool]):
+def configurar_agent(tool_use_behavior: str, tool_choice: str, tools: list[Tool]):
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         raise RuntimeError("GROQ_API_KEY não configurada")
@@ -95,13 +95,17 @@ def configurar_agent(tool_use_behavior:str, tool_choice: str, tools: list[Tool])
         tools=tools,
         tool_use_behavior=tool_use_behavior,
         model_settings=ModelSettings(tool_choice=tool_choice),
-        output_type=PredictFullResponseDTO
     )
     return agent
 
-async def _executar_agente(agent: Agent, texto: str, descricao_modo: str) -> PredictFullResponseDTO:
+async def _executar_agente(
+    agent: Agent,
+    texto: str,
+    descricao_modo: str,
+    retornar_texto: bool = False
+) -> PredictFullResponseDTO | dict:
     resposta = await Runner.run(agent, texto)
-    resultado = resposta.final_output_as(PredictFullResponseDTO)
+    resultado = resposta.final_output
 
     tools_chamadas = [
         getattr(item.raw_item, "name", None)
@@ -112,15 +116,20 @@ async def _executar_agente(agent: Agent, texto: str, descricao_modo: str) -> Pre
     print(f"\n=== DEMONSTRAÇÃO: {descricao_modo} ===")
     print(f"tool_use_behavior: {agent.tool_use_behavior}")
     print(f"tool_choice: {agent.model_settings.tool_choice}")
-    print(f"Chamadas ao LLM (raw_responses): {len(resposta.raw_responses)} (encerrou após a 1ª tool)")
+    print(f"Chamadas ao LLM (raw_responses): {len(resposta.raw_responses)}")
     print(f"Tools executadas: {tools_chamadas}")
     print(f"Resultado Final: {resultado}")
     print("=" * 50)
 
-    if isinstance(resultado, PredictFullResponseDTO):
-        return resultado        
+    if retornar_texto:
+        return {"resposta": str(resultado)}
 
-    resultado = ast.literal_eval(resultado)
+    if isinstance(resultado, PredictFullResponseDTO):
+        return resultado
+
+    if isinstance(resultado, str):
+        resultado = ast.literal_eval(resultado)
+
     return PredictFullResponseDTO.model_validate(resultado)
 
 async def classificar_groq_auto (dto: PredictRequestDTO, token: str) -> PredictFullResponseDTO:
@@ -133,7 +142,7 @@ async def classificar_groq_demoforce (dto: PredictRequestDTO, token: str) -> Pre
     agent = configurar_agent("stop_on_first_tool", "classificar_intencao", tools)
     return await _executar_agente(agent, dto.text, "(tool_choice='classificar_intencao' e tool_use_behavior='stop_on_first_tool')")
 
-async def classificar_groq_run_llm_again (dto: PredictRequestDTO, token: str) -> PredictFullResponseDTO:
+async def classificar_groq_run_llm_again (dto: PredictRequestDTO, token: str) -> dict:
     tools = [criar_tool_classificar(token), criar_tool_buscar_predicao(token)]
     agent = configurar_agent("run_llm_again", "auto", tools)
-    return await _executar_agente(agent, dto.text, "(tool_choice='auto' e tool_use_behavior='run_llm_again')")
+    return await _executar_agente(agent, dto.text, "(tool_choice='auto' e tool_use_behavior='run_llm_again')", retornar_texto=True)

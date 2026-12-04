@@ -122,8 +122,8 @@ async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.v
     return resposta
 
 
-@predict_router.post('/classify_llm_again', status_code  = status.HTTP_201_CREATED, response_model=PredictFullResponseDTO)
-async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
+@predict_router.post('/classify_llm_again', status_code  = status.HTTP_201_CREATED, response_model=dict)
+async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> dict:
     if not token.has_permission(perm.PREDICT_CREATE): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't classify data.") 
 
