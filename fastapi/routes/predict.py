@@ -9,7 +9,7 @@ from typing import List
 from models import PredictRequestDTO,  PredictFullResponseDTO, TokenData
 import consts.permissions as perm
 from pathlib import Path
-from agent import classificar_groq
+from agent import classificar_groq_auto, classificar_groq_demoforce, classificar_groq_run_llm_again
 
 predict_router = APIRouter(
     tags=['Predict']
@@ -103,5 +103,36 @@ async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.v
                 detail="A mensagem não pode estar vazia"
             )
 
-    resposta = await classificar_groq(dto = body, token = token.token_jwt)
+    resposta = await classificar_groq_auto(dto = body, token = token.token_jwt)
+    return resposta
+
+@predict_router.post('/classify_comllm_demoforce', status_code  = status.HTTP_201_CREATED, response_model=PredictFullResponseDTO)
+async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
+    if not token.has_permission(perm.PREDICT_CREATE): 
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't classify data.") 
+
+    texto = body.text.strip()
+    if not texto:
+            raise HTTPException(
+                status_code=422,
+                detail="A mensagem não pode estar vazia"
+            )
+
+    resposta = await classificar_groq_demoforce(dto = body, token = token.token_jwt)
+    return resposta
+
+
+@predict_router.post('/classify_llm_again', status_code  = status.HTTP_201_CREATED, response_model=PredictFullResponseDTO)
+async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
+    if not token.has_permission(perm.PREDICT_CREATE): 
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't classify data.") 
+
+    texto = body.text.strip()
+    if not texto:
+            raise HTTPException(
+                status_code=422,
+                detail="A mensagem não pode estar vazia"
+            )
+
+    resposta = await classificar_groq_run_llm_again(dto = body, token = token.token_jwt)
     return resposta
