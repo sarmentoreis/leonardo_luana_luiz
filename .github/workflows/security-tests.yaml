@@ -33,4 +33,4 @@ jobs:
 
       - name: Security Gate 1 - Testes unitários
         working-directory: ./fastapi
-        run: python -m pytest -v
+        run: python -m pytest tests/ -v
