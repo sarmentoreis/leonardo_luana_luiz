@@ -9,6 +9,13 @@ on:
 jobs:
   security-and-tests:
     runs-on: ubuntu-latest
+    env:
+      GROQ_API_KEY: "chave-ficticia-para-testes"
+      SECRET_KEY: "chave-ficticia-para-testes"
+      TOKEN_DURATION_MINUTES: "30"
+      TOKEN_ALGORITHM: "HS256"
+      TOKEN_URL: "/auth/token"
+      TOKEN_TYPE: "Bearer"
     steps:
       - name: Checkout do Código
         uses: actions/checkout@v3
