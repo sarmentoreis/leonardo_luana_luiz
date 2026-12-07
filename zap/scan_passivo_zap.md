@@ -105,3 +105,34 @@ Não se aplica, pois a correção foi realizada.
 ### Relatório atualizado
 
 Após as resoluções o último report gerado `2026-10-23-ZAP-Report-Env-Prod` não observamos mais os problemas detectados anteriormente pelo OWASP ZAP.
+
+## EXEMPLO 04 — Configuração Incorreta Entre Domínios
+
+**Finding:** Configuração Incorreta Entre Domínios  
+**Severidade:** MEDIUM  
+**Confiança:** MEDIUM  
+**URL Afetada:** [http://localhost:8080/docs](http://localhost:8080/docs)
+
+### O que foi detectado
+
+O OWASP ZAP identificou que o JS/CSS utilizado pelo swagger na rota /docs possui vulnerabilidade de CORS.
+
+### Por que é um problema
+
+Esse achado é um problema porque, quando mal configurado, permite que usuários maliciosos leiam dados da aplicação por meio do navegador.
+
+### Correção realizada
+
+O conteúdo do Swagger (/docs) da API foi configurada para ser acessível somente em ambiente de desenvolvimento.
+
+### Validação
+
+A validação seria realizada acessando a rota /docs quando o ambiente estiver configurado para produção, staging, etc (diferente de desenvolvimento).
+
+### Risco aceito, se não corrigido
+
+Não se aplica, pois a correção foi realizada.
+
+### Relatório atualizado
+
+Após as resoluções o último report gerado `2026-10-23-ZAP-Report-Env-Prod` não observamos mais os problemas detectados anteriormente pelo OWASP ZAP.
