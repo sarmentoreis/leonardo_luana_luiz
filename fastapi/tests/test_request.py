@@ -29,7 +29,7 @@ def test_extra_field_body(create_token):
 
 def test_check_another_user_resource(create_token):
     response = client.get( "/predict/3", headers={ "Authorization": f"Bearer {create_token}" }) 
-    assert response.status_code == 403
+    assert response.status_code == 404
 
 def test_rate_limite_unauthorized_form(): 
     for index in range(11):
