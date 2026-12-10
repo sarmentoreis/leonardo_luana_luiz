@@ -38,7 +38,7 @@ def get_user_by_id(id: int, session: Session) -> User | None:
     return session.exec(statement).first()
 
 def create_user(dto: UserRequestDTO, session: Session) -> User:
-    existing_user = get_user_by_login(dto.login)
+    existing_user = get_user_by_login(dto.login, session=session)
     if existing_user is not None:
         return None
 
@@ -57,7 +57,7 @@ def edit_user( id: int, dto: UserRequestDTO, session: Session) -> User | None:
         return None
 
     if user.login != dto.login:
-        existing_user = get_user_by_login(dto.login)
+        existing_user = get_user_by_login(dto.login, session=session)
         if existing_user is not None:
             return None
 

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, status
 import joblib
 import security as sc
 import database.users as u
@@ -16,7 +16,8 @@ predict_router = APIRouter(
 )
 
 @predict_router.post('/', status_code  = status.HTTP_201_CREATED, response_model=PredictFullResponseDTO)
-async def post_predict(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
+@sc.limiter.limit("20/minute")
+async def post_predict(request: Request, body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
     if not token.has_permission(perm.PREDICT_CREATE): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't create predict's data.") 
        
@@ -24,7 +25,8 @@ async def post_predict(body: PredictRequestDTO, token: TokenData = Depends(sc.va
     return prediction
 
 @predict_router.get('/', response_model = List[PredictFullResponseDTO])
-async def get_predictions(token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) ->  List[PredictFullResponseDTO]:
+@sc.limiter.limit("20/minute")
+async def get_predictions(request: Request, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) ->  List[PredictFullResponseDTO]:
     if not token.has_permission(perm.PREDICT_READ): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't access predict's data.") 
 
@@ -32,7 +34,8 @@ async def get_predictions(token: TokenData = Depends(sc.validate_token), session
     return predictions
 
 @predict_router.get('/{id}', response_model = PredictFullResponseDTO)
-async def get_predict_by_id(id: int, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) ->  PredictFullResponseDTO:
+@sc.limiter.limit("20/minute")
+async def get_predict_by_id(request: Request, id: int, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) ->  PredictFullResponseDTO:
     if not token.has_permission(perm.PREDICT_READ): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't access predict's data.") 
 
@@ -43,29 +46,31 @@ async def get_predict_by_id(id: int, token: TokenData = Depends(sc.validate_toke
 
     print(prediction.owner_id, token.entity_id)
     if not token.has_owner_id(prediction.owner_id):
-        raise HTTPException(status_code= status.HTTP_403_FORBIDDEN, detail="Acesso restrito")
+        raise HTTPException(status_code= status.HTTP_404_NOT_FOUND, detail="Prediction não existe")
 
     return prediction
 
 @predict_router.delete('/{id}', response_model = dict)
-async def delete_predict(id: int, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> dict:
+@sc.limiter.limit("20/minute")
+async def delete_predict(request: Request, id: int, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> dict:
     if not token.has_permission(perm.PREDICT_DELETE): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't delete predict's data.") 
 
     prediction = p.get_predict_by_id(id=id, session=session)
 
     if prediction is None:
-        raise HTTPException(status_code= status.HTTP_404_NOT_FOUND, detail="Predict não existe")
+        raise HTTPException(status_code= status.HTTP_404_NOT_FOUND, detail="Prediction não existe")
 
     if not token.has_owner_id(prediction.owner_id):
-        raise HTTPException(status_code= status.HTTP_403_FORBIDDEN, detail="Acesso restrito")
+        raise HTTPException(status_code= status.HTTP_404_NOT_FOUND, detail="Prediction não existe")
 
     prediction = p.delete_predict(id=id, session=session)
 
     return {"message": "Predict deletado com sucesso."}
 
 @predict_router.post('/classify', status_code  = status.HTTP_201_CREATED, response_model=PredictFullResponseDTO)
-async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
+@sc.limiter.limit("20/minute")
+async def post_classify(request: Request, body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
     if not token.has_permission(perm.PREDICT_CREATE): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't classify data.") 
 
@@ -92,7 +97,8 @@ async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.v
     return prediction
 
 @predict_router.post('/classify_comllm', status_code  = status.HTTP_201_CREATED, response_model=PredictFullResponseDTO)
-async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
+@sc.limiter.limit("20/minute")
+async def post_classify(request: Request, body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
     if not token.has_permission(perm.PREDICT_CREATE): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't classify data.") 
 
@@ -107,7 +113,8 @@ async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.v
     return resposta
 
 @predict_router.post('/classify_comllm_demoforce', status_code  = status.HTTP_201_CREATED, response_model=PredictFullResponseDTO)
-async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
+@sc.limiter.limit("20/minute")
+async def post_classify(request: Request, body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> PredictFullResponseDTO:
     if not token.has_permission(perm.PREDICT_CREATE): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't classify data.") 
 
@@ -123,7 +130,8 @@ async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.v
 
 
 @predict_router.post('/classify_llm_again', status_code  = status.HTTP_201_CREATED, response_model=dict)
-async def post_classify(body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> dict:
+@sc.limiter.limit("20/minute")
+async def post_classify(request: Request, body: PredictRequestDTO, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) -> dict:
     if not token.has_permission(perm.PREDICT_CREATE): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't classify data.") 
 

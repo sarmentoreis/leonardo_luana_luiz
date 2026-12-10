@@ -41,7 +41,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["GET, PUT, POST, DELETE"],
+    allow_methods=["GET", "PUT", "POST", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -49,7 +49,8 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 @app.get("/")
-async def hello() -> dict:
+@limiter.limit("20/minute")
+async def hello(request: Request) -> dict:
     if is_development:
         return RedirectResponse(url="/docs")
 
@@ -58,17 +59,15 @@ async def hello() -> dict:
     }
 
 @app.get("/health")
-async def health() -> dict:
+@limiter.limit("20/minute")
+async def health(request: Request) -> dict:
     return {
         "message": "Servidor está no AR!"
     }
 
 @app.middleware("http")
 async def add_headers(request: Request, call_next):
-    start_time = time.perf_counter()
     response = await call_next(request)
-    process_time = time.perf_counter() - start_time
-    response.headers["X-Process-Time"] = str(process_time)
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"

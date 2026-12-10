@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Request, Depends, status
 import database.users as u
 import database.connection as c
 from sqlmodel import Session
@@ -12,7 +12,8 @@ user_router = APIRouter(
 )
 
 @user_router.get('/', response_model = List[UserResponseDTO])
-async def get_users(token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) ->  List[UserResponseDTO]:
+@sc.limiter.limit("20/minute")
+async def get_users(request: Request, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) ->  List[UserResponseDTO]:
     if not token.has_permission(perm.USER_READ): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't access user's data.") 
     
@@ -20,7 +21,8 @@ async def get_users(token: TokenData = Depends(sc.validate_token), session: Sess
     return user
 
 @user_router.get('/{id}', response_model = UserResponseDTO)
-async def get_user_by_id(id: int, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) ->  UserResponseDTO:
+@sc.limiter.limit("20/minute")
+async def get_user_by_id(request: Request, id: int, token: TokenData = Depends(sc.validate_token), session: Session = Depends(c.get_session)) ->  UserResponseDTO:
     if not token.has_permission(perm.USER_READ): 
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can't access user's data.") 
     
